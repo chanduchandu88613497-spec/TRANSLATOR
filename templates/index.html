@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Translate English text to Kannada instantly using our AI-powered translator."/>
+  <title>English → Kannada Translator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+Kannada:wght@400;600&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg1: #0f0c29;
+      --bg2: #302b63;
+      --bg3: #24243e;
+      --accent: #a78bfa;
+      --accent2: #60a5fa;
+      --accent3: #f472b6;
+      --glass-bg: rgba(255,255,255,0.06);
+      --glass-border: rgba(255,255,255,0.12);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --success: #34d399;
+      --error: #f87171;
+      --radius: 18px;
+    }
+
+    body {
+      min-height: 100vh;
+      background: linear-gradient(135deg, var(--bg1), var(--bg2), var(--bg3));
+      background-size: 400% 400%;
+      animation: gradientShift 12s ease infinite;
+      font-family: 'Inter', sans-serif;
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 16px 60px;
+      overflow-x: hidden;
+    }
+
+    @keyframes gradientShift {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    /* Floating orbs */
+    .orb {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(80px);
+      opacity: 0.25;
+      animation: float 8s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .orb1 { width: 380px; height: 380px; background: var(--accent); top: -100px; left: -120px; animation-delay: 0s; }
+    .orb2 { width: 300px; height: 300px; background: var(--accent2); bottom: -80px; right: -80px; animation-delay: -4s; }
+    .orb3 { width: 200px; height: 200px; background: var(--accent3); top: 50%; left: 60%; animation-delay: -2s; }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      50% { transform: translateY(-30px) scale(1.05); }
+    }
+
+    /* Header */
+    header {
+      text-align: center;
+      margin-bottom: 44px;
+      z-index: 1;
+    }
+
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+      opacity: 0.85;
+    }
+
+    .logo svg { width: 22px; height: 22px; }
+
+    header h1 {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 700;
+      line-height: 1.15;
+      background: linear-gradient(135deg, #e0c3fc, #8ec5fc, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    header p {
+      margin-top: 12px;
+      color: var(--text-secondary);
+      font-size: 1rem;
+      font-weight: 400;
+    }
+
+    /* Language badges */
+    .lang-strip {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .lang-badge {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--glass-border);
+      background: var(--glass-bg);
+      backdrop-filter: blur(10px);
+    }
+
+    .lang-badge.en { color: #60a5fa; border-color: rgba(96,165,250,0.3); }
+    .lang-badge.kn { color: #a78bfa; border-color: rgba(167,139,250,0.3); }
+
+    .arrow-icon {
+      color: var(--text-secondary);
+      font-size: 20px;
+    }
+
+    /* Main card */
+    .card {
+      width: 100%;
+      max-width: 900px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(20px);
+      border-radius: var(--radius);
+      padding: 36px 36px 30px;
+      z-index: 1;
+      box-shadow: 0 30px 80px rgba(0,0,0,0.35);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 40px 100px rgba(0,0,0,0.45);
+    }
+
+    /* Translation grid */
+    .translate-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+    }
+
+    @media (max-width: 660px) {
+      .translate-grid { grid-template-columns: 1fr; }
+      .card { padding: 24px 18px; }
+    }
+
+    .panel-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .panel-label.en-label { color: #60a5fa; }
+    .panel-label.kn-label { color: #a78bfa; }
+
+    .panel-label .dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    .panel-label.en-label .dot { background: #60a5fa; }
+    .panel-label.kn-label .dot { background: #a78bfa; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(1.4); }
+    }
+
+    .textarea-wrap { position: relative; }
+
+    textarea {
+      width: 100%;
+      height: 210px;
+      background: rgba(0,0,0,0.25);
+      border: 1.5px solid var(--glass-border);
+      border-radius: 12px;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+      padding: 16px 18px;
+      resize: vertical;
+      transition: border-color 0.25s, box-shadow 0.25s;
+      outline: none;
+    }
+
+    textarea::placeholder { color: var(--text-secondary); opacity: 0.7; }
+
+    #input-text:focus {
+      border-color: rgba(96,165,250,0.6);
+      box-shadow: 0 0 0 3px rgba(96,165,250,0.12);
+    }
+
+    #output-text {
+      font-family: 'Noto Sans Kannada', 'Inter', sans-serif;
+      font-size: 16px;
+      background: rgba(167,139,250,0.07);
+      border-color: rgba(167,139,250,0.25);
+      cursor: default;
+    }
+
+    /* Char count */
+    .char-count {
+      position: absolute;
+      bottom: 10px;
+      right: 14px;
+      font-size: 11px;
+      color: var(--text-secondary);
+      pointer-events: none;
+      transition: color 0.2s;
+    }
+
+    .char-count.warn { color: #f59e0b; }
+    .char-count.danger { color: var(--error); }
+
+    /* Toolbar */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 26px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
+
+    button {
+      cursor: pointer;
+      border: none;
+      font-family: 'Inter', sans-serif;
+      font-size: 14px;
+      font-weight: 600;
+      border-radius: 10px;
+      transition: all 0.22s ease;
+      outline: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    #translate-btn {
+      padding: 13px 32px;
+      background: linear-gradient(135deg, #7c3aed, #4f46e5);
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(124,58,237,0.4);
+      letter-spacing: 0.4px;
+    }
+
+    #translate-btn:hover:not(:disabled) {
+      background: linear-gradient(135deg, #6d28d9, #4338ca);
+      box-shadow: 0 6px 28px rgba(124,58,237,0.55);
+      transform: translateY(-2px);
+    }
+
+    #translate-btn:active:not(:disabled) { transform: translateY(0); }
+
+    #translate-btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      padding: 11px 20px;
+      background: var(--glass-bg);
+      color: var(--text-secondary);
+      border: 1px solid var(--glass-border);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255,255,255,0.1);
+      color: var(--text-primary);
+      transform: translateY(-1px);
+    }
+
+    /* Copy btn */
+    #copy-btn { padding: 11px 20px; background: rgba(52,211,153,0.1); color: var(--success); border: 1px solid rgba(52,211,153,0.25); }
+    #copy-btn:hover { background: rgba(52,211,153,0.2); transform: translateY(-1px); }
+
+    /* Status bar */
+    .status-bar {
+      margin-top: 18px;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-msg {
+      font-size: 13px;
+      padding: 7px 16px;
+      border-radius: 8px;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      animation: fadeSlideIn 0.3s ease;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .status-msg.show { display: flex; }
+    .status-msg.success { background: rgba(52,211,153,0.12); color: var(--success); border: 1px solid rgba(52,211,153,0.25); }
+    .status-msg.error   { background: rgba(248,113,113,0.12); color: var(--error);   border: 1px solid rgba(248,113,113,0.25); }
+    .status-msg.loading { background: rgba(167,139,250,0.1);  color: var(--accent);  border: 1px solid rgba(167,139,250,0.25); }
+
+    /* Spinner */
+    .spinner {
+      width: 16px; height: 16px;
+      border: 2px solid rgba(167,139,250,0.3);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Divider */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 32px 0 20px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--glass-border);
+    }
+
+    /* Info chips */
+    .info-chips {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .chip span { font-size: 15px; }
+
+    /* Footer */
+    footer {
+      margin-top: 40px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      z-index: 1;
+    }
+
+    footer a { color: var(--accent); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+  </style>
+</head>
+<body>
+
+  <!-- Background orbs -->
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+
+  <!-- Header -->
+  <header>
+    <div class="logo">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>
+      </svg>
+      Translator
+    </div>
+    <h1>English → ಕನ್ನಡ</h1>
+    <p>Powered by Google Translate · Instant & Accurate</p>
+
+    <div class="lang-strip">
+      <div class="lang-badge en">🇬🇧 English</div>
+      <div class="arrow-icon">⟶</div>
+      <div class="lang-badge kn">🇮🇳 ಕನ್ನಡ (Kannada)</div>
+    </div>
+  </header>
+
+  <!-- Main card -->
+  <div class="card">
+    <div class="translate-grid">
+
+      <!-- Input Panel -->
+      <div>
+        <div class="panel-label en-label">
+          <div class="dot"></div>
+          English Input
+        </div>
+        <div class="textarea-wrap">
+          <textarea
+            id="input-text"
+            placeholder="Type or paste your English text here…"
+            maxlength="5000"
+            aria-label="English input text"
+            spellcheck="true"
+          ></textarea>
+          <span class="char-count" id="char-count">0 / 5000</span>
+        </div>
+      </div>
+
+      <!-- Output Panel -->
+      <div>
+        <div class="panel-label kn-label">
+          <div class="dot"></div>
+          ಕನ್ನಡ Output
+        </div>
+        <div class="textarea-wrap">
+          <textarea
+            id="output-text"
+            placeholder="ಅನುವಾದ ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ…"
+            readonly
+            aria-label="Kannada translation output"
+          ></textarea>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Toolbar -->
+    <div class="toolbar">
+      <div class="btn-group">
+        <button id="translate-btn" aria-label="Translate text">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 8l6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>
+          </svg>
+          Translate
+        </button>
+        <button class="btn-secondary" id="clear-btn" aria-label="Clear all text">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/>
+          </svg>
+          Clear
+        </button>
+      </div>
+      <button id="copy-btn" aria-label="Copy translated text" style="display:none;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+        </svg>
+        Copy
+      </button>
+    </div>
+
+    <!-- Status bar -->
+    <div class="status-bar">
+      <div class="status-msg loading" id="status-loading">
+        <div class="spinner"></div>
+        Translating…
+      </div>
+      <div class="status-msg success" id="status-success">
+        ✓ Translation complete!
+      </div>
+      <div class="status-msg error" id="status-error">
+        <span id="error-msg"></span>
+      </div>
+    </div>
+
+    <div class="divider">Features</div>
+
+    <div class="info-chips">
+      <div class="chip"><span>⚡</span> Real-time translation</div>
+      <div class="chip"><span>🔒</span> No data stored</div>
+      <div class="chip"><span>🌐</span> Google Translate API</div>
+      <div class="chip"><span>📋</span> Copy to clipboard</div>
+      <div class="chip"><span>✏️</span> Up to 5000 chars</div>
+    </div>
+  </div>
+
+  <footer>
+    Built with <span style="color:#f472b6">♥</span> using Flask &amp; <a href="https://pypi.org/project/deep-translator/" target="_blank">deep-translator</a>
+  </footer>
+
+  <script>
+    const inputEl  = document.getElementById('input-text');
+    const outputEl = document.getElementById('output-text');
+    const charCount  = document.getElementById('char-count');
+    const translateBtn = document.getElementById('translate-btn');
+    const clearBtn   = document.getElementById('clear-btn');
+    const copyBtn    = document.getElementById('copy-btn');
+    const statusLoading = document.getElementById('status-loading');
+    const statusSuccess = document.getElementById('status-success');
+    const statusError   = document.getElementById('status-error');
+    const errorMsg   = document.getElementById('error-msg');
+
+    // --- Character counter ---
+    inputEl.addEventListener('input', () => {
+      const len = inputEl.value.length;
+      charCount.textContent = `${len} / 5000`;
+      charCount.classList.toggle('warn',   len > 4000 && len <= 4800);
+      charCount.classList.toggle('danger', len > 4800);
+    });
+
+    // --- Keyboard shortcut: Ctrl+Enter ---
+    inputEl.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') doTranslate();
+    });
+
+    // --- Status helpers ---
+    function showStatus(type) {
+      [statusLoading, statusSuccess, statusError].forEach(el => el.classList.remove('show'));
+      if (type) document.getElementById(`status-${type}`).classList.add('show');
+    }
+
+    function hideStatusAfter(ms) {
+      setTimeout(() => showStatus(null), ms);
+    }
+
+    // --- Translate ---
+    async function doTranslate() {
+      const text = inputEl.value.trim();
+      if (!text) {
+        errorMsg.textContent = '⚠ Please enter some text to translate.';
+        showStatus('error');
+        hideStatusAfter(3000);
+        return;
+      }
+
+      translateBtn.disabled = true;
+      copyBtn.style.display = 'none';
+      outputEl.value = '';
+      showStatus('loading');
+
+      try {
+        const res  = await fetch('/translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          outputEl.value = data.translated;
+          showStatus('success');
+          copyBtn.style.display = 'inline-flex';
+          hideStatusAfter(4000);
+        } else {
+          errorMsg.textContent = '⚠ ' + (data.error || 'Translation failed.');
+          showStatus('error');
+          hideStatusAfter(5000);
+        }
+      } catch (err) {
+        errorMsg.textContent = '⚠ Network error. Is the server running?';
+        showStatus('error');
+        hideStatusAfter(5000);
+      } finally {
+        translateBtn.disabled = false;
+      }
+    }
+
+    // --- Clear ---
+    function doClear() {
+      inputEl.value = '';
+      outputEl.value = '';
+      charCount.textContent = '0 / 5000';
+      charCount.classList.remove('warn', 'danger');
+      copyBtn.style.display = 'none';
+      showStatus(null);
+      inputEl.focus();
+    }
+
+    // --- Copy ---
+    async function doCopy() {
+      if (!outputEl.value) return;
+      try {
+        await navigator.clipboard.writeText(outputEl.value);
+        copyBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Copied!`;
+        setTimeout(() => {
+          copyBtn.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg> Copy`;
+        }, 2000);
+      } catch {
+        copyBtn.textContent = 'Failed';
+      }
+    }
+
+    translateBtn.addEventListener('click', doTranslate);
+    clearBtn.addEventListener('click', doClear);
+    copyBtn.addEventListener('click', doCopy);
+  </script>
+</body>
+</html>
